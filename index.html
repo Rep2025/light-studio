@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Студия света</title>
+<script type="importmap">{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/",
+  "three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/",
+  "three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.8/build/index.module.js",
+  "three-gpu-pathtracer":"https://cdn.jsdelivr.net/npm/three-gpu-pathtracer@0.0.23/build/index.module.js"
+}}</script>
+<style>
+:root{
+  --bg:#0e0e10;--panel:#17171a;--card:#1e1e22;--line:#2c2c31;--text:#ececf0;--muted:#8d8d96;
+  --accent:#ffb02e;--accent2:#4b8bff;--r:10px;
+  font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:13px;color:var(--text);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{display:grid;grid-template-columns:1fr 320px;height:100%}
+.app.noside{grid-template-columns:1fr 0}
+.app.noside .side{display:none}
+.vp{position:relative;min-width:0;min-height:0;overflow:hidden;background:#000}
+.vp canvas{display:block;width:100%;height:100%;touch-action:none}
+.tb{position:absolute;top:10px;left:10px;display:flex;gap:6px;flex-wrap:wrap;z-index:3}
+.btn{background:rgba(23,23,26,.86);border:1px solid var(--line);border-radius:8px;padding:7px 11px;backdrop-filter:blur(6px)}
+.btn:hover{border-color:#45454d}
+.btn.on{background:var(--accent);border-color:var(--accent);color:#141414;font-weight:600}
+.br{position:absolute;right:10px;bottom:10px;display:flex;gap:8px;align-items:center;z-index:3}
+.status{background:rgba(23,23,26,.86);border:1px solid var(--line);border-radius:8px;padding:7px 11px;color:var(--muted);display:flex;gap:7px;align-items:center}
+.status i{width:8px;height:8px;border-radius:50%;background:#666}
+.status.run i{background:var(--accent);animation:pulse 1s infinite}
+.status.done i{background:#3ddc84}
+@keyframes pulse{50%{opacity:.3}}
+.mm{position:absolute;left:10px;bottom:10px;width:200px;background:rgba(23,23,26,.9);border:1px solid var(--line);border-radius:var(--r);z-index:3;overflow:hidden}
+.mm-h{display:flex;justify-content:space-between;align-items:center;padding:6px 9px;color:var(--muted);font-size:12px}
+.mm-h button{background:none;border:0;color:var(--muted);font-size:15px;line-height:1;padding:0 3px}
+.mm svg{display:block;width:100%;aspect-ratio:1;touch-action:none}
+.mm.min svg{display:none}
+.mm [data-i],.mm [data-cam]{cursor:grab}
+.load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6);z-index:5;color:var(--muted);font-size:14px}
+.side{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:11px;display:flex;flex-direction:column;gap:9px}
+.h{font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.h small{color:var(--muted);font-weight:400}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{background:#26262b;border:1px solid var(--line);border-radius:7px;padding:5px 9px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#141414;font-weight:600}
+.pre{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.pre button{text-align:left;background:#26262b;border:1px solid var(--line);border-radius:8px;padding:7px 8px;display:flex;flex-direction:column;gap:2px}
+.pre button span{color:var(--muted);font-size:11px}
+.pre button.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.desc{color:#c4c4cc;line-height:1.45}
+.prm{background:#121214;border:1px solid var(--line);border-radius:8px;padding:8px;font:12px/1.45 ui-monospace,Menlo,monospace;color:#b9b9c2;max-height:120px;overflow:auto}
+.wide{background:var(--accent2);border:0;border-radius:8px;padding:8px;font-weight:600;color:#fff}
+.wide.done{background:#3ddc84;color:#111}
+.adds{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.adds button{background:#26262b;border:1px solid var(--line);border-radius:8px;padding:7px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px}
+.adds button i{font-style:normal;font-size:16px}
+.li{display:grid;grid-template-columns:12px 1fr auto 30px 22px;gap:7px;align-items:center;padding:6px 7px;border-radius:7px;cursor:pointer;border:1px solid transparent}
+.li:hover{background:#26262b}
+.li.sel{border-color:var(--accent2);background:#22283a}
+.li .d{width:12px;height:12px;border-radius:50%;border:1px solid #444}
+.li small{color:var(--muted)}
+.tg{width:28px;height:16px;border-radius:9px;background:#3a3a40;position:relative}
+.tg::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#bbb;transition:.15s}
+.tg.on{background:var(--accent)}
+.tg.on::after{left:14px;background:#141414}
+.li .x{background:none;border:0;color:var(--muted);font-size:16px;padding:0}
+.empty{color:var(--muted)}
+.row{display:flex;flex-direction:column;gap:5px}
+.rh{display:flex;justify-content:space-between;color:#c4c4cc}
+.rh b{font-weight:600;color:var(--text)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.sw{width:26px;height:26px;border-radius:7px;border:2px solid var(--line);cursor:pointer}
+.sw.on{border-color:var(--accent)}
+.gel{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);cursor:pointer}
+.gel.on{border-color:#fff}
+.foot{display:flex;gap:6px}
+.foot button{flex:1;background:#26262b;border:1px solid var(--line);border-radius:8px;padding:8px}
+.hint{color:var(--muted);font-size:11.5px;line-height:1.5}
+@media (max-width:760px){
+  html,body{overflow:auto}
+  .app{grid-template-columns:1fr;grid-template-rows:62vh auto;height:auto}
+  .app.noside{grid-template-columns:1fr}
+  .side{border-left:0;border-top:1px solid var(--line);overflow:visible}
+  .mm{width:140px}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="vp" id="vp">
+    <div class="tb">
+      <button class="btn" id="bView" type="button">Вид из камеры</button>
+      <button class="btn on" id="bTrace" type="button" title="Фотореалистичный расчёт света, когда сцена стоит на месте">Трассировка</button>
+      <button class="btn" id="bFx" type="button">Скрыть приборы</button>
+      <button class="btn" id="bSide" type="button">Скрыть панель</button>
+    </div>
+    <div class="mm" id="mm"><div class="mm-h"><span>Схема сверху</span><button type="button" id="mmT" aria-label="Свернуть">−</button></div><svg id="mmS" viewBox="0 0 220 220"></svg></div>
+    <div class="br"><span class="status" id="st"><i></i><span id="stT">Загрузка</span></span><button class="btn" id="bShot" type="button">Скачать кадр</button></div>
+    <div class="load" id="load">Загружаю студию…</div>
+  </div>
+  <aside class="side" id="side">
+    <div class="card"><div class="h">Объект съёмки</div><div class="chips" id="subj"></div></div>
+    <div class="card"><div class="h">Световые схемы</div><div class="pre" id="pre"></div></div>
+    <div class="card"><div class="h" id="dTitle"></div><div class="desc" id="dText"></div>
+      <div class="h">Промпт для генерации</div><div class="prm" id="prm"></div><button class="wide" id="bCopy" type="button">Скопировать промпт</button></div>
+    <div class="card"><div class="h">Добавить свет</div><div class="adds" id="adds"></div><div class="h">Модификаторы</div><div class="adds" id="mods"></div></div>
+    <div class="card"><div class="h">Источники <small id="lc"></small></div><div id="ll"></div></div>
+    <div class="card" id="props" style="display:none"></div>
+    <div class="card"><div class="h">Камера</div>
+      <div class="row"><div class="rh"><span>Фокусное расстояние</span><b id="vFoc"></b></div><input type="range" id="foc" min="16" max="200" step="1" value="85"></div>
+      <div class="row"><div class="rh"><span>Диафрагма</span><b id="vAp"></b></div><input type="range" id="ap" min="0" max="7" step="1" value="4"></div>
+      <div class="row"><div class="rh"><span>Высота камеры</span><b id="vCh"></b></div><input type="range" id="ch" min="0.3" max="3.5" step="0.01" value="1.5"></div>
+    </div>
+    <div class="card"><div class="h">Студия</div>
+      <div class="row"><div class="rh"><span>Фон (циклорама)</span></div><div class="chips" id="bgc"></div></div>
+      <div class="row"><div class="rh"><span>Общий свет</span><b id="vAmb"></b></div><input type="range" id="amb" min="0" max="100" value="10"></div>
+      <div class="row"><div class="rh"><span>Экспозиция</span><b id="vExp"></b></div><input type="range" id="exp" min="-3" max="3" step="0.1" value="0"></div>
+      <div class="row"><div class="rh"><span>Качество трассировки</span><b id="vQ"></b></div><input type="range" id="q" min="0" max="4" step="1" value="2"></div>
+    </div>
+    <div class="foot"><button type="button" id="bResS">Сбросить схему</button><button type="button" id="bResC">Сбросить камеру</button></div>
+    <div class="hint">Клик по прибору выбирает его, стрелки двигают. Правая кнопка мыши сдвигает вид, колесо приближает. Кружки на схеме сверху тоже можно тянуть. Delete удаляет выбранный прибор.</div>
+  </aside>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {TransformControls} from 'three/addons/controls/TransformControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
+import {WebGLPathTracer,PhysicalCamera} from 'three-gpu-pathtracer';
+
+const $=id=>document.getElementById(id);
+const V3=THREE.Vector3;
+const CDN='https://cdn.jsdelivr.net/gh/mrdoob/three.js@r161/examples/';
+const params=new URLSearchParams(location.search);
+
+// ---------------- справочники ----------------
+// w,h размер светящейся поверхности в метрах; spread угол конуса для превью
+const TYPES={
+  soft:{n:'Софтбокс',ic:'▢',w:.9,h:.9,soft:.8,en:'large softbox'},
+  octa:{n:'Октобокс',ic:'⬣',w:1.3,h:1.3,soft:1,round:1,en:'octabox'},
+  strip:{n:'Стрипбокс',ic:'▯',w:.35,h:1.4,soft:.6,en:'strip softbox'},
+  dish:{n:'Тарелка',ic:'◉',w:.55,h:.55,soft:.4,round:1,en:'beauty dish'},
+  fresnel:{n:'Френель',ic:'◎',w:.22,h:.22,soft:.05,round:1,spot:1,en:'fresnel spotlight'},
+  panel:{n:'LED-панель',ic:'▭',w:.6,h:.35,soft:.5,en:'LED panel'},
+  ring:{n:'Кольцо',ic:'◯',w:.5,h:.5,soft:.4,round:1,en:'ring light'},
+  big:{n:'Потолочная',ic:'▬',w:3,h:1.6,soft:1,en:'large overhead panel'},
+  tube:{n:'Трубка',ic:'┃',w:.05,h:1,soft:.3,tube:1,en:'vertical LED tube light'},
+  foam:{n:'Пена',ic:'▯',w:1,h:1.2,passive:1,en:'white foam board bounce'},
+  flag:{n:'Флаг',ic:'■',w:.6,h:.75,passive:1,en:'black flag for negative fill'}
+};
+const GELS=[['без фильтра',null,''],['красный',0xff2a1a,'red'],['оранжевый',0xff7a1e,'orange'],['розовый',0xff2bc0,'magenta'],['синий',0x2a5cff,'blue'],['бирюзовый',0x1ad8ff,'cyan'],['зелёный',0x33ff5a,'green']];
+const BGS=[['Белый',0xd9d9d9,'white'],['Серый',0x5c5c60,'grey'],['Тёмный',0x1d1d20,'dark grey'],['Чёрный',0x060606,'black'],['Синий',0x1a2c55,'deep blue'],['Бежевый',0xb59a7a,'beige']];
+const FST=[1.4,2,2.8,4,5.6,8,11,16];
+const QUALITY=[32,64,128,256,512];
+
+// источник по углу вокруг объекта: az в градусах от оси камеры (минус = слева от камеры)
+const A=(role,type,az,dist,h,pow=100,k=5600,gel=0,aim=true)=>{const a=az*Math.PI/180;
+  return {role,type,on:true,pos:[+(Math.sin(a)*dist).toFixed(2),h,+(Math.cos(a)*dist).toFixed(2)],pow,k,gel,aim};};
+const P=(role,type,pos,pow=100,k=5600,gel=0,aim=true)=>({role,type,on:true,pos,pow,k,gel,aim});
+
+const SUBJECTS={
+  head:{n:'Портрет',t:[0,1.52,0],cam:[0,1.55,2.9],foc:85,map:4,en:'Studio portrait of a man',
+    pre:[
+      ['Рембрандт','треугольник на щеке','Rembrandt lighting','<b>Ключ сбоку и сверху, около 45°.</b> На теневой щеке остаётся светлый треугольник под глазом. Пена с другой стороны чуть подсвечивает тень.',2,[A('Ключевой','soft',-48,1.5,2.1,120,5200),A('Отражатель','foam',50,1.2,1.5)]],
+      ['Бабочка','тень под носом','butterfly Paramount lighting','<b>Ключ по оси камеры и высоко.</b> Под носом тень-бабочка, скулы подчёркнуты. Классика бьюти и голливудского портрета.',1,[A('Ключевой','dish',0,1.3,2.25,100),A('Фон','soft',180,1.4,1.2,40,5600,0,false)]],
+      ['Петля','тень носа петлёй','loop lighting','<b>Ключ на 30–40° и чуть выше глаз.</b> Тень от носа петлёй падает на щеку. Самая универсальная схема для лица.',2,[A('Ключевой','soft',-35,1.5,1.9,110),A('Заполняющий','soft',40,1.9,1.6,30)]],
+      ['Сплит','половина лица в тени','split lighting','<b>Ключ ровно сбоку, 90°.</b> Лицо делится на свет и тень. Флаг с другой стороны не даёт свету отразиться обратно.',3,[A('Ключевой','strip',-90,1.2,1.65,110),A('Флаг','flag',80,.9,1.5)]],
+      ['Ракушка','сверху и снизу','clamshell beauty lighting','<b>Тарелка сверху по оси и пена снизу.</b> Тени почти исчезают, кожа ровная. Бьюти и обложки.',0,[A('Ключевой','dish',0,1.2,2.15,100),A('Снизу','foam',0,.8,1.0)]],
+      ['Три точки','ключ, заливка, контр','classic three-point lighting','<b>Ключевой, заполняющий и контровой.</b> Ключ рисует форму, заливка смягчает тени, контровой отделяет от фона. База интервью.',2,[A('Ключевой','soft',-40,1.6,2,110),A('Заполняющий','soft',45,2,1.7,30),A('Контровой','strip',150,1.5,2.1,100,6500)]],
+      ['Контровой','контур по краям','dramatic rim lighting','<b>Два источника сзади-сбоку.</b> Лицо в тени, по краям головы светится контур. Спорт, музыка, атмосфера.',3,[A('Контр Л','strip',-140,1.2,1.9,130),A('Контр П','strip',140,1.2,1.9,130)]],
+      ['Низкий ключ','много тени','low-key lighting, deep shadows','<b>Один узкий источник и чёрный фон.</b> Свет только на части лица, остальное в темноте. Нуар и драма.',3,[A('Ключевой','fresnel',-60,1.5,2,90,4600),A('Флаг','flag',60,1,1.6)]],
+      ['Высокий ключ','светло, белый фон','high-key lighting, bright white background','<b>Большой мягкий свет спереди и засвеченный фон.</b> Почти без теней. Медицина, e-commerce.',0,[A('Ключевой','octa',0,1.8,1.95,100),A('Заполняющий','soft',-60,1.8,1.5,45),A('Фон Л','soft',-160,1.6,1.4,90,5600,0,false),A('Фон П','soft',160,1.6,1.4,90,5600,0,false)]],
+      ['Неон','цветные фильтры','neon lighting, magenta and cyan gels','<b>Два стрипа с цветными фильтрами по бокам.</b> Цвета смешиваются на лице. Клипы, киберпанк.',3,[A('Розовый','strip',-75,1.2,1.75,120,5600,3),A('Бирюзовый','strip',75,1.2,1.75,120,5600,5)]],
+      ['Окно','мягкий дневной','soft window light, natural daylight','<b>Огромный мягкий источник сбоку, как окно.</b> Плавный переход к тени, пена подсвечивает теневую сторону.',2,[A('Окно','octa',-70,1.6,1.8,120,6500),A('Пена','foam',70,1.2,1.5)]],
+      ['Снизу','хоррор','underlighting, horror style','<b>Источник ниже лица.</b> Тени уходят вверх, черты становятся тревожными.',3,[A('Снизу','fresnel',10,.9,.85,80,3600)]]
+    ]},
+  product:{n:'Предметка',t:[0,.78,0],cam:[0,1.2,3.4],foc:60,map:3.5,en:'Studio product shot of a perfume bottle, a chrome sphere and a matte cube',
+    pre:[
+      ['Мягкий верх','ровно и чисто','soft overhead product lighting','<b>Большая панель сверху и стрип сбоку.</b> Ровные мягкие тени, видно форму каждого предмета.',0,[P('Верх','big',[0,2.6,.3],70),A('Сбоку','strip',-70,1.4,1.1,60)]],
+      ['Стекло','контур по краям','backlit glass product lighting, clean edge highlights','<b>Два стрипа сзади.</b> По краям флакона и шара бегут светлые линии, стекло читается на тёмном фоне.',3,[A('Контр Л','strip',-150,1.3,1.1,120),A('Контр П','strip',150,1.3,1.1,120)]],
+      ['Драма','жёсткий луч','hard dramatic spotlight, long shadows','<b>Френель низко сбоку.</b> Длинные жёсткие тени и глубокий контраст. Премиум и люкс.',3,[A('Луч','fresnel',-65,1.8,1.2,140,4200),A('Пена','foam',60,1,.9)]],
+      ['Цвет','два фильтра','colored gel product lighting, magenta and blue','<b>Розовый и синий фильтры с двух сторон.</b> Цветные блики на хроме и стекле. Реклама в соцсетях.',3,[A('Розовый','strip',-80,1.2,1.1,120,5600,3),A('Синий','strip',80,1.2,1.1,120,5600,4)]]
+    ]},
+  car:{n:'Автомобиль',t:[0,.6,0],cam:[4.5,1.2,6.5],foc:40,map:8.5,en:'Studio shot of a red sports car',
+    pre:[
+      ['Верхняя панель','классика авто','large overhead softbox car studio lighting','<b>Огромная панель над машиной и два стрипа.</b> Длинный ровный блик на капоте, стрипы рисуют линию борта.',2,[P('Верх','big',[0,4.2,0],170),P('Стрип Л','strip',[-4,1.6,2.5],60),P('Стрип П','strip',[4,1.6,-2.5],60)]],
+      ['Контровой','блики по кузову','dramatic rim lighting on the car body, dark studio','<b>Два мощных источника сзади.</b> Машина почти чёрная, по контуру светятся блики. Тизеры.',3,[P('Контр Л','strip',[-3.5,2.2,-3],190),P('Контр П','strip',[3.5,2.2,-3],190)]],
+      ['Закат','тёплый низкий','warm low sunset light, golden hour','<b>Жёсткий тёплый свет низко сбоку и холодная заливка.</b> Контраст тёплого и холодного.',4,[P('Солнце','fresnel',[-5,1.2,2],230,3000),P('Небо','soft',[4,2.5,3],35,7500)]],
+      ['Хай-ки','светло, каталог','bright high-key studio car photography, white background','<b>Верхняя панель и два октобокса на белом фоне.</b> Всё ровно, видно каждую деталь.',0,[P('Верх','big',[0,4.2,0],140),P('Окто Л','octa',[-4,2,4],80),P('Окто П','octa',[4,2,4],80)]]
+    ]}
+};
+
+// ---------------- рендер ----------------
+const vp=$('vp');
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+const PR=Math.min(devicePixelRatio||1,1.5);
+renderer.setPixelRatio(PR);
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.VSMShadowMap;renderer.shadowMap.autoUpdate=false;
+vp.prepend(renderer.domElement);
+
+// three r161 ещё не знает поворот фона и окружения, а трассировщик их читает
+['backgroundRotation','environmentRotation'].forEach(k=>{if(!(k in THREE.Scene.prototype))Object.defineProperty(THREE.Scene.prototype,k,{get(){return this['_'+k]||(this['_'+k]=new THREE.Euler());},configurable:true});});
+
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x000000);
+const freeCam=new THREE.PerspectiveCamera(40,1,.05,200);
+const photoCam=new PhysicalCamera(30,1.5,.05,200);photoCam.apertureBlades=0;
+const orbit=new OrbitControls(freeCam,renderer.domElement);orbit.enableDamping=true;orbit.maxPolarAngle=Math.PI*.495;
+const ui=new THREE.Scene();
+const tc=new TransformControls(freeCam,renderer.domElement);tc.setSize(.8);ui.add(tc);
+tc.addEventListener('dragging-changed',e=>{orbit.enabled=!e.value;});
+tc.addEventListener('change',()=>{need=true;});
+tc.addEventListener('objectChange',onMoved);
+const hemi=new THREE.HemisphereLight(0xffffff,0x303030,.1);scene.add(hemi);
+
+// циклорама: пол плавно переходит в стену
+const cycMat=new THREE.MeshStandardMaterial({color:0x1d1d20,roughness:.95});
+(function(){const s=new THREE.Shape(),R=2.4;s.moveTo(14,0);s.lineTo(-6+R,0);s.absarc(-6+R,R,R,-Math.PI/2,-Math.PI,true);s.lineTo(-6,9);s.lineTo(-6.05,9);s.lineTo(-6.05,-.01);s.lineTo(14,-.01);
+  const g=new THREE.ExtrudeGeometry(s,{depth:26,bevelEnabled:false,curveSegments:24});g.translate(0,0,-13);g.clearGroups();
+  const m=new THREE.Mesh(g,cycMat);m.rotation.y=-Math.PI/2;m.receiveShadow=true;scene.add(m);})();
+
+// окружение для отражений в превью: светящиеся поверхности приборов на тёмном фоне
+const envScene=new THREE.Scene();
+const envBg=new THREE.Mesh(new THREE.SphereGeometry(30,24,12),new THREE.MeshBasicMaterial({color:0x101010,side:THREE.BackSide}));envScene.add(envBg);
+const pmrem=new THREE.PMREMGenerator(renderer);let envRT=null,envDirty=true;
+function rebuildEnv(){envBg.material.color.copy(cycMat.color).multiplyScalar(.5);if(envRT)envRT.dispose();envRT=pmrem.fromScene(envScene,.02,.1,100);envDirty=false;}
+// окружение для трассировки: ровный общий свет студии
+let ambTex=null;
+function makeAmb(v){if(ambTex)ambTex.dispose();const d=new Float32Array(4*2*4).fill(v);for(let i=3;i<d.length;i+=4)d[i]=1;
+  ambTex=new THREE.DataTexture(d,4,2,THREE.RGBAFormat,THREE.FloatType);ambTex.mapping=THREE.EquirectangularReflectionMapping;ambTex.needsUpdate=true;}
+
+// фотокамера на штативе, видна в обзорном режиме
+const camRig=new THREE.Group();camRig.userData.kind='camera';camRig.userData.h=1.5;scene.add(camRig);
+(function(){const m=new THREE.MeshStandardMaterial({color:0x151515,roughness:.5,metalness:.3});
+  const head=new THREE.Group();head.name='camHead';const body=new THREE.Mesh(new THREE.BoxGeometry(.16,.11,.09),m);const lens=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.12,24),m);lens.rotation.x=Math.PI/2;lens.position.z=.1;head.add(body,lens);camRig.add(head);
+  const leg=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,1,8),m);leg.name='camLeg';camRig.add(leg);})();
+
+// ---------------- источники ----------------
+let lights=[],sel=null,subjKey='head',subjRoot=null,presetIdx=0,bgIdx=2,hideFx=false,view='free',traceOn=params.get('trace')!=='0';
+const target=new V3();
+function kelvin(k){const t=k/100;let r,g,b;
+  if(t<=66){r=255;g=99.47*Math.log(t)-161.12;b=t<=19?0:138.52*Math.log(t-10)-305.04;}
+  else{r=329.7*Math.pow(t-60,-.1332);g=288.12*Math.pow(t-60,-.0755);b=255;}
+  const c=v=>Math.min(255,Math.max(0,v))/255;return new THREE.Color().setRGB(c(r),c(g),c(b),THREE.SRGBColorSpace);}
+function lcolor(o){const c=kelvin(o.k);if(o.gel)c.multiply(new THREE.Color(GELS[o.gel][1]));return c;}
+const standMat=new THREE.MeshStandardMaterial({color:0x232326,roughness:.6,metalness:.5});
+const shellMat=new THREE.MeshStandardMaterial({color:0x161618,roughness:.7});
+
+function buildHead(type){const T=TYPES[type],g=new THREE.Group();let face;
+  if(T.passive){const fl=type==='flag';face=new THREE.Mesh(new THREE.BoxGeometry(T.w,T.h,fl?.015:.04),new THREE.MeshStandardMaterial({color:fl?0x070707:0xf2f2f0,roughness:fl?1:.9}));
+    if(fl){const fr=new THREE.Mesh(new THREE.BoxGeometry(T.w+.04,T.h+.04,.01),standMat);fr.position.z=-.012;g.add(fr);}}
+  else{const em=new THREE.MeshStandardMaterial({color:0x000000,emissive:0xffffff,roughness:1});
+    if(type==='octa'||type==='dish'){const deep=type==='octa'?.45:.2,seg=type==='octa'?8:32;
+      const b=new THREE.Mesh(new THREE.CylinderGeometry(T.w/2,.1,deep,seg,1,true),type==='dish'?new THREE.MeshStandardMaterial({color:0xdddddd,metalness:.8,roughness:.3,side:THREE.DoubleSide}):shellMat);b.rotation.x=-Math.PI/2;b.position.z=-deep/2;g.add(b);
+      face=new THREE.Mesh(new THREE.CircleGeometry(T.w/2*(type==='dish'?.92:1),seg),em);}
+    else if(type==='ring')face=new THREE.Mesh(new THREE.TorusGeometry(T.w/2,.03,12,48),em);
+    else if(type==='fresnel'){const b=new THREE.Mesh(new THREE.BoxGeometry(.3,.3,.35),shellMat);b.position.z=-.18;g.add(b);face=new THREE.Mesh(new THREE.CircleGeometry(T.w/2,32),em);face.position.z=.005;}
+    else if(type==='tube'){face=new THREE.Mesh(new THREE.CylinderGeometry(.024,.024,T.h,20),em);[-1,1].forEach(s=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(.028,.028,.05,20),standMat);c.position.y=s*(T.h/2+.02);g.add(c);});}
+    else{const d=type==='panel'||type==='big'?.05:.4;const b=new THREE.Mesh(new THREE.BoxGeometry(T.w,T.h,d),shellMat);b.position.z=-d/2-.005;g.add(b);face=new THREE.Mesh(new THREE.PlaneGeometry(T.w*.96,T.h*.96),em);}}
+  face.name='face';g.add(face);g.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=!!T.passive;}});return g;}
+
+function makeLight(o){const T=TYPES[o.type];
+  const grp=new THREE.Group();grp.userData.kind='light';
+  const head=buildHead(o.type);head.name='head';grp.add(head);
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,1,8),standMat);pole.name='pole';grp.add(pole);
+  const legs=new THREE.Group();legs.name='legs';
+  for(let i=0;i<3;i++){const a=i*Math.PI*2/3,l=new THREE.Mesh(new THREE.CylinderGeometry(.01,.01,.55,6),standMat);l.position.set(Math.cos(a)*.2,.2,Math.sin(a)*.2);l.rotation.z=Math.cos(a)*.75;l.rotation.x=-Math.sin(a)*.75;legs.add(l);}
+  grp.add(legs);
+  // прожектор для быстрого превью (у френеля он же работает в трассировке)
+  const spot=new THREE.SpotLight(0xffffff,0,0,Math.PI/2.8,1,2);spot.castShadow=!T.passive;spot.shadow.mapSize.set(1024,1024);spot.shadow.bias=-.0004;spot.shadow.normalBias=.02;spot.shadow.blurSamples=16;spot.shadow.camera.near=.2;spot.shadow.camera.far=30;
+  grp.add(spot,spot.target);
+  // площадной источник для трассировки: светит из лицевой поверхности прибора
+  let area=null;
+  if(!T.passive&&!T.spot){area=new THREE.RectAreaLight(0xffffff,1,T.w*.96,T.h*.96);area.isCircular=!!T.round;if(T.round)area.width=area.height=T.w*(o.type==='dish'?.92:1);
+    if(T.tube){area.width=.05;area.height=T.h*.96;}
+    area.rotation.y=Math.PI;area.position.z=.012;area.visible=false;head.add(area);}
+  const envFace=head.getObjectByName('face').clone();envFace.material=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide});envScene.add(envFace);
+  const L={o,grp,head,spot,area,envFace};grp.userData.L=L;scene.add(grp);lights.push(L);applyLight(L);return L;}
+
+function aimPoint(o){return o.aim?target.clone():new V3(o.pos[0]*.4,Math.max(.8,o.pos[1]*.8),-5.5);}
+function applyLight(L){const o=L.o,T=TYPES[o.type],g=L.grp;
+  g.position.fromArray(o.pos);g.updateMatrixWorld(true);
+  const tgt=aimPoint(o);
+  if(T.tube){const hp=L.head.getWorldPosition(new V3());L.head.lookAt(tgt.x,hp.y,tgt.z);}else L.head.lookAt(tgt);
+  g.updateMatrixWorld(true);
+  const pole=g.getObjectByName('pole'),legs=g.getObjectByName('legs'),y=Math.max(.05,o.pos[1]);
+  pole.visible=legs.visible=!hideFx&&!T.tube&&o.type!=='big'&&y<3.6;pole.scale.y=y;pole.position.y=-y/2;legs.position.y=-y;
+  L.head.traverse(m=>{if(m.isMesh)m.visible=!hideFx||!!T.passive;});
+  g.visible=T.passive?o.on:true;
+  L.spot.target.position.copy(g.worldToLocal(tgt.clone()));
+  if(T.passive){L.spot.castShadow=false;L.spot.angle=Math.PI/2.4;L.spot.penumbra=1;return;}
+  const c=lcolor(o),I=o.on?o.pow/100*25*(.6+Math.sqrt(T.w*T.h)):0;
+  L.spot.color.copy(c);L.spot.intensity=I;L.spot.castShadow=o.on;
+  L.spot.angle=T.spot?Math.PI/7:o.type==='big'?Math.PI/2.2:Math.PI/2.8;L.spot.penumbra=T.spot?.35:1;L.spot.radius=T.spot?.1:0;
+  L.spot.shadow.radius=2+T.soft*26;
+  if(L.area){L.area.color.copy(c);L.area.intensity=I/(L.area.width*L.area.height*(L.area.isCircular?Math.PI/4:1));}
+  const face=L.head.getObjectByName('face');face.material.emissive.copy(o.on?c.clone().multiplyScalar(1.5):new THREE.Color(0x111111));
+  L.envFace.visible=o.on;L.envFace.material.color.copy(c).multiplyScalar(o.pow/100*3);
+  face.getWorldPosition(L.envFace.position);face.getWorldQuaternion(L.envFace.quaternion);}
+
+// пена и флаг в превью считаются приближённо: пена отдаёт часть падающего света обратно мягким пятном.
+// в трассировке это не нужно, там отражения настоящие
+const _P=new V3(),_n=new V3(),_d=new V3(),_f=new V3();
+function updatePassive(){const act=lights.filter(L=>L.o.on&&!TYPES[L.o.type].passive);
+  lights.forEach(L=>{const T=TYPES[L.o.type];if(!T.passive)return;const face=L.head.getObjectByName('face');L.grp.updateMatrixWorld(true);
+    face.getWorldPosition(_P);_n.set(0,0,1).transformDirection(face.matrixWorld);
+    L.spot.position.copy(L.grp.worldToLocal(_P.clone().addScaledVector(_n,.05)));L.spot.target.position.copy(L.grp.worldToLocal(_P.clone().addScaledVector(_n,3)));
+    L.envFace.position.copy(_P);face.getWorldQuaternion(L.envFace.quaternion);
+    if(!L.o.on||L.o.type==='flag'){L.spot.intensity=0;L.envFace.visible=L.o.on;L.envFace.material.color.set(0x000000);return;}
+    let r=0,g=0,b=0;act.forEach(S=>{S.head.getWorldPosition(_d);const dir=_d.sub(_P),d2=Math.max(.25,dir.lengthSq());dir.normalize();
+      const ci=Math.max(0,_n.dot(dir));_f.set(0,0,1).transformDirection(S.head.matrixWorld);const co=Math.max(0,-_f.dot(dir));const k=S.spot.intensity*ci*Math.pow(co,1.5)/d2;
+      r+=S.spot.color.r*k;g+=S.spot.color.g*k;b+=S.spot.color.b*k;});
+    const m=Math.max(r,g,b,1e-6),E=Math.min(50,m*.75*T.w*T.h);L.spot.color.setRGB(r/m,g/m,b/m);L.spot.intensity=E;
+    L.envFace.visible=E>.05;L.envFace.material.color.setRGB(r/m,g/m,b/m).multiplyScalar(Math.min(3,E/8));});}
+
+function removeLight(L){scene.remove(L.grp);envScene.remove(L.envFace);L.spot.dispose();lights=lights.filter(x=>x!==L);if(sel===L.grp)select(null);}
+
+// ---------------- объекты съёмки ----------------
+const gltf=new GLTFLoader();const draco=new DRACOLoader();draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/libs/draco/gltf/');gltf.setDRACOLoader(draco);
+const texL=new THREE.TextureLoader();const cache={};
+const loadG=url=>cache[url]||(cache[url]=gltf.loadAsync(url));
+function shadowAll(o){o.traverse(m=>{if(m.isLight)m.visible=false;if(m.isMesh){m.castShadow=m.receiveShadow=true;}});return o;}
+function fit(obj,size,axis){const s=new THREE.Box3().setFromObject(obj).getSize(new V3());obj.scale.multiplyScalar(size/(axis==='y'?s.y:Math.max(s.x,s.z)));
+  const b=new THREE.Box3().setFromObject(obj),c=b.getCenter(new V3());obj.position.x-=c.x;obj.position.z-=c.z;obj.position.y-=b.min.y;}
+
+async function buildHeadSubject(){
+  const g=await loadG(CDN+'models/gltf/LeePerrySmith/LeePerrySmith.glb');
+  const mesh=g.scene.children[0].clone();
+  // текстуры ждём заранее: трассировщик берёт материалы в момент сборки сцены
+  const [map,nrm]=await Promise.all([texL.loadAsync(CDN+'models/gltf/LeePerrySmith/Map-COL.jpg'),texL.loadAsync(CDN+'models/gltf/LeePerrySmith/Infinite-Level_02_Tangent_SmoothUV.jpg')]);
+  map.colorSpace=THREE.SRGBColorSpace;
+  mesh.material=new THREE.MeshStandardMaterial({map,normalMap:nrm,normalScale:new THREE.Vector2(.6,.6),roughness:.55,metalness:0});
+  const head=new THREE.Group();head.add(mesh);fit(head,.30,'y');head.position.y+=1.33;
+  const root=new THREE.Group();root.add(head);
+  // подставка под бюст
+  const stand=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,1.36,16),standMat);stand.position.y=.68;
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(.22,.24,.04,32),standMat);base.position.y=.02;
+  root.add(stand,base);return shadowAll(root);}
+
+function buildProduct(){const root=new THREE.Group();
+  const pod=new THREE.Mesh(new THREE.CylinderGeometry(.6,.6,.6,64),new THREE.MeshStandardMaterial({color:0x9a9894,roughness:.6}));pod.position.y=.3;
+  const pts=[[0,0],[.11,0],[.12,.01],[.12,.24],[.1,.27],[.035,.29],[.035,.33],[0,.33]].map(p=>new THREE.Vector2(p[0],p[1]));
+  const glass=new THREE.Mesh(new THREE.LatheGeometry(pts,64),new THREE.MeshPhysicalMaterial({color:0xffc98a,metalness:0,roughness:.02,transmission:1,thickness:.2,ior:1.5}));glass.position.set(-.05,.6,.05);
+  const cap=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.09,32),new THREE.MeshPhysicalMaterial({color:0x111111,roughness:.25,clearcoat:1}));cap.position.set(-.05,.6+.375,.05);
+  const ball=new THREE.Mesh(new THREE.SphereGeometry(.12,64,32),new THREE.MeshStandardMaterial({color:0xffffff,metalness:1,roughness:.05}));ball.position.set(.32,.72,-.05);
+  const cube=new THREE.Mesh(new THREE.BoxGeometry(.18,.18,.18),new THREE.MeshStandardMaterial({color:0x2f6bd8,roughness:.8}));cube.position.set(-.38,.69,-.15);cube.rotation.y=.5;
+  root.add(pod,glass,cap,ball,cube);return shadowAll(root);}
+
+async function buildCar(){const g=await loadG(CDN+'models/gltf/ferrari.glb');const m=shadowAll(g.scene.clone(true));
+  const paint=new THREE.MeshPhysicalMaterial({color:0xb01010,metalness:.9,roughness:.25,clearcoat:1,clearcoatRoughness:.03});
+  const glass=new THREE.MeshPhysicalMaterial({color:0xffffff,metalness:.25,roughness:0,transmission:1});
+  m.traverse(x=>{if(!x.isMesh)return;const n=(x.name||'')+(x.material&&x.material.name||'');if(/body/i.test(n))x.material=paint;else if(/glass/i.test(n))x.material=glass;});
+  const root=new THREE.Group();root.add(m);fit(root,4.5,'xz');m.rotation.y=Math.PI*1.25;fit(root,4.5,'xz');return root;}
+
+let loading=false;
+async function setSubject(k){if(!SUBJECTS[k])k='head';subjKey=k;loading=true;$('load').style.display='flex';$('load').textContent='Загружаю объект…';select(null);drawSubj();
+  if(subjRoot)scene.remove(subjRoot);subjRoot=null;
+  let root;try{root=k==='head'?await buildHeadSubject():k==='car'?await buildCar():buildProduct();}
+  catch(e){console.error(e);$('load').textContent='Не удалось загрузить модель. Проверь подключение к интернету.';loading=false;return;}
+  root.userData.kind='subject';
+  root.traverse(x=>{if(x.isMesh)[].concat(x.material).forEach(mt=>{if('envMapIntensity' in mt)mt.envMapIntensity=k==='head'?.25:1;});});
+  subjRoot=root;scene.add(root);
+  const S=SUBJECTS[k];target.fromArray(S.t);resetCam(true);
+  const pi=+params.get('preset');applyPreset(firstLoad&&pi>=1&&pi<=S.pre.length?pi-1:0);
+  if(firstLoad&&params.has('bg'))setBg(+params.get('bg'));firstLoad=false;
+  $('load').style.display='none';loading=false;dirty(true);}
+let firstLoad=true;
+
+// ---------------- камера ----------------
+function syncCam(){const h=camRig.userData.h;camRig.position.y=h;
+  const head=camRig.getObjectByName('camHead'),leg=camRig.getObjectByName('camLeg');head.lookAt(target);leg.scale.y=h;leg.position.y=-h/2-.06;
+  photoCam.position.copy(camRig.position);photoCam.lookAt(target);
+  const f=+$('foc').value;photoCam.fov=2*Math.atan(12/f)*180/Math.PI;photoCam.filmGauge=24*Math.max(1,photoCam.aspect);
+  photoCam.fStop=FST[+$('ap').value];photoCam.focusDistance=photoCam.position.distanceTo(target);photoCam.updateProjectionMatrix();
+  $('ch').value=h;$('vCh').textContent=h.toFixed(2)+' м';camDirty=true;need=true;}
+function freeHome(){const c=camRig.position,a=Math.atan2(c.x-target.x,c.z-target.z)+.45,R=Math.hypot(c.x-target.x,c.z-target.z)*1.5+(subjKey==='car'?3.5:2);
+  freeCam.position.set(target.x+Math.sin(a)*R,target.y+(subjKey==='car'?2.6:1.2),target.z+Math.cos(a)*R);orbit.target.copy(target);orbit.update();need=true;}
+function resetCam(){const S=SUBJECTS[subjKey];camRig.position.set(S.cam[0],0,S.cam[2]);camRig.userData.h=S.cam[1];$('foc').value=S.foc;$('ap').value=4;
+  $('foc').dispatchEvent(new Event('input'));$('ap').dispatchEvent(new Event('input'));syncCam();freeHome();dirty(true);}
+
+// ---------------- состояние и обновление ----------------
+let need=true,sceneDirty=true,lightsDirty=false,envTDirty=false,camDirty=false,dirtyAt=0;
+function dirty(geom){need=true;renderer.shadowMap.needsUpdate=true;envDirty=true;if(geom){sceneDirty=true;dirtyAt=performance.now();}else lightsDirty=true;drawMap();}
+function onMoved(){const u=sel&&sel.userData;if(!u)return;
+  if(u.kind==='light'){const L=u.L;L.grp.position.y=Math.min(5,Math.max(.3,L.grp.position.y));L.o.pos=L.grp.position.toArray().map(v=>+v.toFixed(3));applyLight(L);custom();drawProps();}
+  else if(u.kind==='camera'){camRig.userData.h=Math.min(3.5,Math.max(.3,camRig.position.y));syncCam();}
+  dirty(true);}
+function custom(){if(presetIdx!==-1){presetIdx=-1;drawPre();}else describe();}
+
+// ---------------- выбор мышью ----------------
+const ray=new THREE.Raycaster(),pt=new THREE.Vector2();let downXY=null;
+renderer.domElement.addEventListener('pointerdown',e=>{downXY=[e.clientX,e.clientY];});
+renderer.domElement.addEventListener('pointerup',e=>{if(!downXY||view!=='free'||e.button!==0)return;if(Math.hypot(e.clientX-downXY[0],e.clientY-downXY[1])>4||tc.dragging)return;
+  const r=renderer.domElement.getBoundingClientRect();pt.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(pt,freeCam);
+  const hit=ray.intersectObjects([...lights.map(l=>l.grp),camRig],true).find(h=>h.object.visible);
+  if(!hit){select(null);return;}let o=hit.object;while(o&&!o.userData.kind)o=o.parent;select(o||null);});
+function select(o){sel=o;tc.detach();if(o&&view==='free'){tc.attach(o);tc.setMode('translate');tc.showY=true;}drawList();drawProps();drawMap();need=true;}
+addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;
+  if((e.key==='Delete'||e.key==='Backspace')&&sel&&sel.userData.kind==='light'){e.preventDefault();removeLight(sel.userData.L);custom();drawList();dirty(true);}
+  if(e.key==='Escape')select(null);});
+
+// ---------------- схема сверху ----------------
+const MMC=['#FFB02E','#4B8BFF','#FF4F6E','#3DDC84','#B86BFF','#FF8A3D','#5ED4FF','#FF7A7A','#C9A46B','#6E6BFF'];
+function mmS(){return 100/SUBJECTS[subjKey].map;}
+function mmXY(x,z){const s=mmS();return [110+x*s,110+z*s];}
+function drawMap(){updatePassive();const S=$('mmS'),s=mmS();let g='';
+  for(let k=1;k<=3;k++)g+=`<circle cx="110" cy="110" r="${k*100/3}" fill="none" stroke="#2c2c31"/>`;
+  const wy=mmXY(0,-6)[1];if(wy>2)g+=`<rect x="6" y="${wy-4}" width="208" height="4" rx="2" fill="#${BGS[bgIdx][1].toString(16).padStart(6,'0')}" stroke="#3a3a40"/>`;
+  const cp=mmXY(camRig.position.x,camRig.position.z),ang=Math.atan2(target.z-camRig.position.z,target.x-camRig.position.x),hf=Math.atan(Math.tan(photoCam.fov*Math.PI/360)*photoCam.aspect);
+  g+=`<polygon points="${cp[0]},${cp[1]} ${cp[0]+Math.cos(ang-hf)*80},${cp[1]+Math.sin(ang-hf)*80} ${cp[0]+Math.cos(ang+hf)*80},${cp[1]+Math.sin(ang+hf)*80}" fill="#fff" opacity=".06"/>`;
+  const t=mmXY(target.x,target.z);
+  if(subjKey==='car')g+=`<rect x="${t[0]-1*s}" y="${t[1]-2.25*s}" width="${2*s}" height="${4.5*s}" rx="${.5*s}" fill="#2a2a2e" stroke="#777" transform="rotate(-225 ${t[0]} ${t[1]})"/>`;
+  else g+=`<circle cx="${t[0]}" cy="${t[1]}" r="${subjKey==='head'?7:.75*s}" fill="#2a2a2e" stroke="#777"/>`;
+  lights.forEach((L,i)=>{const p=L.o.pos,q=mmXY(p[0],p[2]),T=TYPES[L.o.type],isS=sel===L.grp,tg=aimPoint(L.o),tq=mmXY(tg.x,tg.z);
+    const dir=Math.atan2(tq[1]-q[1],tq[0]-q[0]),w=Math.max(6,T.w*s)/2,ux=-Math.sin(dir),uy=Math.cos(dir);
+    const col=T.passive?(L.o.type==='flag'?'#000':'#f2f2f0'):'#'+lcolor(L.o).getHexString();
+    g+=`<g opacity="${L.o.on?1:.35}">`;
+    if(!T.passive)g+=`<line x1="${q[0]}" y1="${q[1]}" x2="${tq[0]}" y2="${tq[1]}" stroke="${col}" stroke-dasharray="3 4" opacity=".5"/>`;
+    g+=`<line x1="${q[0]-ux*w}" y1="${q[1]-uy*w}" x2="${q[0]+ux*w}" y2="${q[1]+uy*w}" stroke="${col}" stroke-width="${T.passive?5:4}" stroke-linecap="round"/>`;
+    g+=T.passive?`<rect data-i="${i}" x="${q[0]-8}" y="${q[1]-8}" width="16" height="16" rx="4" fill="${L.o.type==='flag'?'#111':'#f2f2f0'}" stroke="${isS?'#4B8BFF':'#3a3a40'}" stroke-width="2"/>`
+      :`<circle data-i="${i}" cx="${q[0]}" cy="${q[1]}" r="${isS?10:8.5}" fill="${MMC[i%MMC.length]}" stroke="${isS?'#fff':'#0e0e10'}" stroke-width="2"/>`;
+    g+=`<text x="${q[0]}" y="${q[1]+3.5}" text-anchor="middle" font-size="9" font-weight="700" fill="${L.o.type==='flag'?'#fff':'#111'}" pointer-events="none">${i+1}</text></g>`;});
+  g+=`<g data-cam="1" transform="translate(${cp[0]},${cp[1]}) rotate(${ang*180/Math.PI+90})"><rect x="-8" y="-4" width="16" height="11" rx="2.5" fill="#fff"/><rect x="-3.5" y="-8" width="7" height="5" rx="1" fill="#fff"/></g>`;
+  S.innerHTML=g;}
+(function(){const S=$('mmS');let dr=null;
+  const toW=e=>{const b=S.getBoundingClientRect(),s=mmS();return [((e.clientX-b.left)/b.width*220-110)/s,((e.clientY-b.top)/b.height*220-110)/s];};
+  S.addEventListener('pointerdown',e=>{const c=e.target.closest('[data-i],[data-cam]');if(!c)return;dr=c.dataset.cam?'cam':+c.dataset.i;if(dr!=='cam')select(lights[dr].grp);S.setPointerCapture(e.pointerId);e.preventDefault();});
+  S.addEventListener('pointermove',e=>{if(dr===null)return;const w=toW(e);
+    if(dr==='cam'){camRig.position.x=w[0];camRig.position.z=w[1];syncCam();}
+    else{const L=lights[dr];L.o.pos[0]=+w[0].toFixed(3);L.o.pos[2]=+w[1].toFixed(3);applyLight(L);custom();}dirty(true);});
+  S.addEventListener('pointerup',()=>{dr=null;drawList();});
+  $('mmT').onclick=()=>{$('mm').classList.toggle('min');$('mmT').textContent=$('mm').classList.contains('min')?'+':'−';};})();
+
+// ---------------- панель ----------------
+function drawSubj(){$('subj').innerHTML=Object.entries(SUBJECTS).map(([k,s])=>`<button class="chip${k===subjKey?' on':''}" type="button" data-s="${k}">${s.n}</button>`).join('');}
+$('subj').onclick=e=>{const b=e.target.closest('[data-s]');if(b&&b.dataset.s!==subjKey&&!loading)setSubject(b.dataset.s);};
+function applyPreset(i){lights.slice().forEach(removeLight);const p=SUBJECTS[subjKey].pre[i];if(!p)return;
+  p[5].forEach(o=>makeLight(JSON.parse(JSON.stringify(o))));presetIdx=i;setBg(p[4]);drawPre();drawList();drawProps();dirty(true);}
+function drawPre(){$('pre').innerHTML=SUBJECTS[subjKey].pre.map((p,i)=>`<button type="button" data-p="${i}" class="${i===presetIdx?'on':''}"><b>${p[0]}</b><span>${p[1]}</span></button>`).join('');describe();}
+$('pre').onclick=e=>{const b=e.target.closest('[data-p]');if(b)applyPreset(+b.dataset.p);};
+function describe(){const S=SUBJECTS[subjKey],p=S.pre[presetIdx];
+  $('dTitle').textContent=p?p[0]:'Своя схема';
+  $('dText').innerHTML=p?p[3]:'Схема изменена вручную. Двигай приборы на схеме сверху или стрелками в 3D и смотри, как меняются тени и блики.';
+  const parts=lights.filter(l=>l.o.on).map(l=>{const T=TYPES[l.o.type],q=l.o.pos,dx=q[0]-target.x,dz=q[2]-target.z,az=Math.round(Math.atan2(dx,dz)*180/Math.PI),
+    side=Math.abs(az)<12?'on camera axis':Math.abs(az)>120?'behind the subject, '+(az<0?'left':'right'):(az<0?'camera left':'camera right')+' at '+Math.abs(az)+' degrees',
+    hgt=q[1]-target.y>.5?'high above':q[1]-target.y<-.4?'low':'at subject level',g=GELS[l.o.gel];
+    return T.en+' '+side+(T.passive?'':', '+hgt+', '+(g[1]?g[2]+' gel':l.o.k+'K'));});
+  $('prm').textContent=S.en+', '+(p?p[2]+', ':'custom studio lighting, ')+parts.join('; ')+'. '+BGS[bgIdx][2]+' seamless background, photorealistic, '+$('foc').value+'mm lens, f/'+FST[+$('ap').value]+'.';}
+$('bCopy').onclick=()=>{const t=$('prm').textContent,b=$('bCopy');
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).catch(()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');}catch(e){}a.remove();});
+  b.classList.add('done');b.textContent='Скопировано';setTimeout(()=>{b.classList.remove('done');b.textContent='Скопировать промпт';},1400);};
+const addBtn=k=>`<button type="button" data-t="${k}"><i>${TYPES[k].ic}</i>${TYPES[k].n}</button>`;
+$('adds').innerHTML=Object.keys(TYPES).filter(k=>!TYPES[k].passive).map(addBtn).join('');
+$('mods').innerHTML=Object.keys(TYPES).filter(k=>TYPES[k].passive).map(addBtn).join('');
+function addLight(e){const b=e.target.closest('[data-t]');if(!b)return;if(lights.length>=10){alert('Не больше 10 приборов в сцене');return;}
+  const t=b.dataset.t,T=TYPES[t],a=(Math.random()-.5)*Math.PI*1.2,d=SUBJECTS[subjKey].map*.45,h=t==='big'?target.y+2.6:T.tube?target.y:T.passive?target.y:target.y+.5;
+  const L0=makeLight({role:'',type:t,on:true,pos:[+(target.x+Math.sin(a)*d).toFixed(2),+Math.max(.4,h).toFixed(2),+(target.z+Math.cos(a)*d).toFixed(2)],pow:80,k:5600,gel:T.tube?3:0,aim:true});
+  custom();select(L0.grp);dirty(true);}
+$('adds').onclick=addLight;$('mods').onclick=addLight;
+function drawList(){$('lc').textContent=lights.filter(l=>l.o.on).length+' из '+lights.length;
+  $('ll').innerHTML=lights.length?lights.map((l,i)=>{const T=TYPES[l.o.type];return `<div class="li${sel===l.grp?' sel':''}" data-i="${i}"><span class="d" style="background:${T.passive?(l.o.type==='flag'?'#111':'#f2f2f0'):'#'+lcolor(l.o).getHexString()}"></span><b>${i+1}. ${l.o.role||T.n}</b><small>${T.passive?T.n:l.o.pow+'%'}</small><span class="tg${l.o.on?' on':''}" data-on="1"></span><button class="x" type="button" data-x="1" aria-label="Удалить">×</button></div>`;}).join('')
+    :'<div class="empty">Приборов нет. Добавь свет кнопками выше или выбери схему.</div>';}
+$('ll').onclick=e=>{const r=e.target.closest('.li');if(!r)return;const L=lights[+r.dataset.i];
+  if(e.target.closest('[data-on]')){L.o.on=!L.o.on;applyLight(L);custom();drawList();dirty(true);return;}
+  if(e.target.closest('[data-x]')){removeLight(L);custom();drawList();drawProps();dirty(true);return;}
+  select(L.grp);};
+function rng(k,label,min,max,step,v,txt){return `<div class="row"><div class="rh"><span>${label}</span><b data-v="${k}">${txt}</b></div><input type="range" data-k="${k}" min="${min}" max="${max}" step="${step}" value="${v}"></div>`;}
+function drawProps(){const el=$('props');
+  if(!sel){el.style.display='none';el.innerHTML='';return;}el.style.display='';
+  if(sel.userData.kind==='camera'){el.innerHTML='<div class="h">Камера</div><div class="desc">Тяни стрелки, чтобы переставить камеру. Высота и объектив настраиваются в блоке «Камера» ниже.</div>';return;}
+  const o=sel.userData.L.o,T=TYPES[o.type],group=Object.keys(TYPES).filter(t=>!!TYPES[t].passive===!!T.passive);
+  el.innerHTML=`<div class="h">${o.role||T.n}<small>${o.aim?'нацелен на объект':'светит на фон'}</small></div>
+   <div class="chips">${group.map(t=>`<button class="chip${o.type===t?' on':''}" type="button" data-ty="${t}">${TYPES[t].n}</button>`).join('')}</div>
+   ${T.passive?'':rng('pow','Мощность',0,300,1,o.pow,o.pow+'%')+rng('k','Цветовая температура',2700,7500,100,o.k,o.k+' K')}
+   ${rng('y','Высота',.3,5,.01,o.pos[1],o.pos[1].toFixed(2)+' м')}
+   ${T.passive?'':`<div class="row"><div class="rh"><span>Цветной фильтр</span><b>${GELS[o.gel][0]}</b></div><div class="chips">${GELS.map((g,i)=>`<span class="gel${o.gel===i?' on':''}" data-gel="${i}" title="${g[0]}" style="background:${g[1]?'#'+g[1].toString(16).padStart(6,'0'):'repeating-linear-gradient(45deg,#3a3a40 0 4px,#26262b 4px 8px)'}"></span>`).join('')}</div></div>`}
+   <div class="chips"><button class="chip${o.aim?' on':''}" type="button" data-aim="1">На объект</button>${T.passive?'':`<button class="chip${!o.aim?' on':''}" type="button" data-aim="0">На фон</button>`}<button class="chip" type="button" data-del="1">Удалить</button></div>`;}
+$('props').addEventListener('click',e=>{if(!sel||!sel.userData.L)return;const b=e.target.closest('button,[data-gel]');if(!b)return;const L=sel.userData.L;
+  if(b.dataset.del){removeLight(L);custom();drawList();dirty(true);return;}
+  if(b.dataset.ty){const o=L.o;o.type=b.dataset.ty;removeLight(L);const n=makeLight(o);select(n.grp);}
+  else if(b.dataset.gel!==undefined){L.o.gel=+b.dataset.gel;applyLight(L);}
+  else if(b.dataset.aim!==undefined){L.o.aim=b.dataset.aim==='1';applyLight(L);}
+  custom();drawProps();drawList();dirty(true);});
+$('props').addEventListener('input',e=>{const r=e.target.closest('input[data-k]');if(!r||!sel||!sel.userData.L)return;const L=sel.userData.L,k=r.dataset.k,v=+r.value,lab=r.closest('.row').querySelector('[data-v]');
+  if(k==='y'){L.o.pos[1]=v;lab.textContent=v.toFixed(2)+' м';}else{L.o[k]=v;lab.textContent=k==='pow'?v+'%':v+' K';}
+  applyLight(L);custom();drawList();dirty(k==='y');});
+function setBg(i){bgIdx=Math.max(0,Math.min(BGS.length-1,i|0));cycMat.color.setHex(BGS[bgIdx][1]);
+  $('bgc').innerHTML=BGS.map((b,j)=>`<span class="sw${j===bgIdx?' on':''}" data-b="${j}" title="${b[0]}" style="background:#${b[1].toString(16).padStart(6,'0')}"></span>`).join('');describe();dirty(true);}
+$('bgc').onclick=e=>{const b=e.target.closest('[data-b]');if(b)setBg(+b.dataset.b);};
+function slider(id,out,fmt,cb){const r=$(id),f=()=>{$(out).textContent=fmt(+r.value);cb(+r.value);need=true;};r.addEventListener('input',f);f();}
+slider('amb','vAmb',v=>v+'%',v=>{hemi.intensity=v/100;makeAmb(v/100*.5);envTDirty=true;});
+slider('exp','vExp',v=>(v>0?'+':'')+v.toFixed(1)+' EV',v=>{renderer.toneMappingExposure=Math.pow(2,v);});
+slider('foc','vFoc',v=>v+' мм',()=>{syncCam();describe();drawMap();});
+slider('ap','vAp',v=>'f/'+String(FST[v]).replace('.',','),()=>{syncCam();describe();});
+slider('ch','vCh',v=>v.toFixed(2)+' м',v=>{camRig.userData.h=v;syncCam();dirty(true);});
+let MAXS=128;slider('q','vQ',v=>QUALITY[v]+' проходов',v=>{MAXS=QUALITY[v];});
+$('bResS').onclick=()=>applyPreset(Math.max(0,presetIdx));
+$('bResC').onclick=()=>resetCam();
+
+// ---------------- кнопки на сцене ----------------
+function setView(v){view=v;orbit.enabled=v==='free';camRig.visible=v!=='cam';$('bView').classList.toggle('on',v==='cam');$('bView').textContent=v==='cam'?'Обзор студии':'Вид из камеры';
+  if(v==='cam')tc.detach();else if(sel)select(sel);dirty(true);}
+$('bView').onclick=()=>setView(view==='cam'?'free':'cam');
+function setTrace(on){traceOn=on;$('bTrace').classList.toggle('on',on);sceneDirty=true;need=true;}
+$('bTrace').onclick=()=>setTrace(!traceOn);
+$('bFx').onclick=()=>{hideFx=!hideFx;$('bFx').classList.toggle('on',hideFx);$('bFx').textContent=hideFx?'Показать приборы':'Скрыть приборы';lights.forEach(applyLight);dirty(true);};
+function setSide(show){$('app').classList.toggle('noside',!show);$('bSide').textContent=show?'Скрыть панель':'Показать панель';}
+$('bSide').onclick=()=>setSide($('app').classList.contains('noside'));
+let wantShot=false;$('bShot').onclick=()=>{wantShot=true;need=true;};
+function saveShot(){const a=document.createElement('a');a.href=renderer.domElement.toDataURL('image/jpeg',.92);a.download='light-studio-'+subjKey+'.jpg';document.body.appendChild(a);a.click();a.remove();}
+
+// ---------------- трассировка ----------------
+const ptr=new WebGLPathTracer(renderer);
+// плитки 3×3: каждый вызов видеокарты короче, браузер не считает вкладку зависшей
+ptr.bounces=6;ptr.transmissiveBounces=8;ptr.filterGlossyFactor=.5;ptr.minSamples=2;ptr.renderDelay=60;ptr.fadeDuration=250;ptr.tiles.set(3,3);
+// если видеокарта всё же сбросила контекст, выключаем трассировку и говорим об этом
+renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();traceOn=false;$('bTrace').classList.remove('on');
+  $('load').style.display='flex';$('load').textContent='Видеокарта не справилась с трассировкой. Обнови страницу и попробуй качество пониже или выключи «Трассировку».';});
+ptr.rasterizeSceneCallback=(s,c)=>{traceMode(false);renderer.render(s,c);traceMode(true);};
+// в трассировке светят площадные источники и ровное окружение, в превью прожекторы с тенями
+function traceMode(on){lights.forEach(L=>{const T=TYPES[L.o.type];L.spot.visible=on?!!T.spot&&L.o.on:true;if(L.area)L.area.visible=on&&L.o.on;});hemi.visible=!on;
+  if(on)scene.environment=ambTex;else{if(envDirty)rebuildEnv();scene.environment=envRT.texture;}}
+function fixGroups(){scene.traverse(m=>{if(m.isMesh&&!Array.isArray(m.material)&&m.geometry.groups.length)m.geometry.clearGroups();});}
+function raster(cam){traceMode(false);renderer.render(scene,cam);}
+function overlay(cam){if(view!=='free'||!sel||wantShot)return;renderer.autoClear=false;renderer.clearDepth();renderer.render(ui,cam);renderer.autoClear=true;}
+let ptCam=null,lastStatus='';
+function status(cls,t){const k=cls+t;if(k===lastStatus)return;lastStatus=k;$('st').className='status '+cls;$('stT').textContent=t;}
+orbit.addEventListener('change',()=>{need=true;if(view==='free')camDirty=true;});
+
+function resize(){const r=vp.getBoundingClientRect();if(!r.width||!r.height)return;renderer.setSize(r.width,r.height,false);
+  freeCam.aspect=r.width/r.height;freeCam.updateProjectionMatrix();photoCam.aspect=r.width/r.height;syncCam();drawMap();need=true;
+  // трассировку считаем не больше чем примерно в миллион пикселей, остальное растягивается
+  ptr.renderScale=Math.min(1,Math.sqrt(1e6/(r.width*r.height*PR*PR)));}
+new ResizeObserver(resize).observe(vp);
+
+function loop(){requestAnimationFrame(loop);orbit.update();
+  const cam=view==='cam'?photoCam:freeCam;
+  const settling=sceneDirty&&performance.now()-dirtyAt<250;
+  if(!traceOn||loading||tc.dragging||settling){
+    if(need||wantShot){need=false;raster(cam);if(wantShot){wantShot=false;saveShot();}else overlay(cam);}
+    status('',loading?'Загрузка':traceOn?'Превью, свет посчитается через миг':'Быстрое превью');return;}
+  if(sceneDirty){sceneDirty=false;lightsDirty=envTDirty=camDirty=false;traceMode(true);fixGroups();
+    ptr.setScene(scene,cam);ptCam=cam;}
+  if(ptCam!==cam){ptr.setCamera(cam);ptCam=cam;camDirty=false;}
+  if(camDirty){camDirty=false;ptr.updateCamera();}
+  if(lightsDirty){lightsDirty=false;traceMode(true);ptr.updateLights();}
+  if(envTDirty){envTDirty=false;traceMode(true);ptr.updateEnvironment();}
+  const s=Math.floor(ptr.samples);
+  if(s>=MAXS&&!need&&!wantShot){status('done','Готово · '+MAXS+' проходов');return;}
+  need=false;ptr.pausePathTracing=s>=MAXS;ptr.renderSample();
+  if(wantShot&&ptr.samples>=ptr.minSamples){wantShot=false;saveShot();need=true;}else overlay(cam);
+  if(ptr.isCompiling)status('run','Готовлю трассировку…');else if(s>=MAXS)status('done','Готово · '+MAXS+' проходов');else status('run','Трассировка · '+s+' из '+MAXS);}
+
+// ---------------- старт ----------------
+if(params.get('panel')==='0')setSide(false);
+if(params.get('map')==='0')$('mm').style.display='none';
+setTrace(traceOn);
+camRig.userData.h=1.5;
+resize();setSubject(params.get('subject')||'head');loop();
+window.lightStudio={scene,lights,setSubject,applyPreset,setBg,setView,ptr,renderer};
+</script>
+</body>
+</html>
